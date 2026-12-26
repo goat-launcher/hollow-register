@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hollow Register</title>
+<meta name="claude:search" content="Hollow Register is a first-person 3D survival horror game played in the browser with keyboard and mouse. The player explores a sea-island sanatorium, solves puzzles and escapes three hunters that track sound, light and footsteps. It has five areas, four difficulties, four endings, online co-op rooms for up to six players with voice and text chat, full graphics settings with an FPS counter, achievements, and a sound studio for replacing every game sound with your own audio files.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=IM+Fell+DW+Pica:ital@0;1&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="bars"></div>
+<div id="hide" hidden></div>
+<div id="perf" hidden></div>
+<div id="tags"></div>
+<div id="team" hidden></div>
+<div id="micst" hidden></div>
+<div id="downbox" hidden></div>
+<div id="cdbox" hidden></div>
+<div id="chatbox"><div id="chatlog" aria-live="polite"></div><input id="chatin" maxlength="200" placeholder="Say something, then press Enter" aria-label="Chat message" autocomplete="off" hidden></div>
+<div id="lost" hidden role="alertdialog" aria-label="Connection lost"><div class="ask"><h2>Connection lost</h2><p id="lost-t"></p><div><button class="btn pri" id="lost-r" data-do="lostretry" hidden>Try again</button><button class="btn" data-do="lostleave">Leave the room</button></div></div></div>
+
+<div id="hud" hidden>
+  <div id="objbox"><span id="obj"></span></div>
+  <div id="dot"></div><div id="prompt"></div><div id="toast" role="status"></div><div id="caps"></div><div id="sub" aria-live="polite"></div>
+  <div id="saved">Saved</div>
+  <div class="meters"><div id="h-stamb" class="m"><span>Stamina</span><i id="h-stam"></i></div><div id="h-brb" class="m"><span>Breath</span><i id="h-br"></i></div></div>
+  <div id="h-crouch">Crouched</div>
+  <div class="kit"><div id="h-hp" aria-label="Wounds left"></div><div class="bat" title="Lamp battery"><i id="h-bat"></i></div><dl><div><dt>R</dt><dd>Batteries <b id="h-batn">0</b></dd></div><div><dt>G</dt><dd>Bottles <b id="h-bot">0</b></dd></div><div><dt>H</dt><dd>Sedatives <b id="h-sed">0</b></dd></div></dl></div>
+</div>
+
+<div id="panel" hidden><div class="sheet"><button id="panel-x" data-do="panelclose" aria-label="Close">Close (Esc)</button><div id="panel-b"></div></div></div>
+
+<div id="card" hidden></div>
+<div id="story" hidden></div>
+
+<div id="ach" role="status"></div>
+<div id="a-ask" hidden></div>
+
+<main id="menu" class="screen" hidden>
+  <button id="m-acct" data-do="account"></button>
+  <h1>Hollow<br>Register</h1>
+  <p class="tag">Four hundred and seventeen people breathed out here. Something kept it.</p>
+  <nav>
+    <button data-do="continue" id="m-cont" hidden>Continue<small></small></button>
+    <button data-do="new">New game</button>
+    <button data-do="coop">Play with friends</button>
+    <button data-do="sounds">Sound studio</button>
+    <button data-do="settings">Settings</button>
+    <button data-do="boost" id="m-boost" aria-pressed="false">FPS Boost<small>Off</small></button>
+    <button data-do="help">How to survive</button>
+  </nav>
+  <p class="foot"><span id="m-end"></span><br>Headphones on. Keyboard and mouse. Contains sudden scares, flashing light and disturbing images.</p>
+</main>
+
+<section id="diff" class="screen" hidden>
+  <h2>How loudly should it answer?</h2>
+  <div class="cards" id="diffs"></div>
+  <button class="link" data-do="menu">Back</button>
+</section>
+
+<section id="coop" class="screen" hidden>
+  <h2>Play with friends</h2>
+  <p id="c-msg" role="status"></p>
+  <div id="c-back" class="row"><button class="btn pri" id="c-rejoin" data-do="rejoin"></button><button class="btn pri" id="c-reopen" data-do="reopen"></button></div>
+  <div class="who"><label>Your name <input id="c-name" maxlength="16" autocomplete="nickname" placeholder="Visitor"></label><div><span>Your coat</span><div id="c-cols"></div></div><div><span>Voice chat</span><button class="btn micbtn" data-do="mic" type="button">Turn microphone on</button></div></div>
+  <div class="cols two">
+    <form id="f-join"><h3>Join a room</h3><label>Room code <input id="c-code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="ABC234"></label><label>Password, if it has one <input id="c-pw" type="text" maxlength="40" autocomplete="off"></label><button class="btn pri">Join room</button></form>
+    <form id="f-create"><h3>Open a room</h3><p>You host. Your friends join with a code or a link. Up to 8 players.</p><label>Password (optional) <input id="c-newpw" type="text" maxlength="40" autocomplete="off"></label><button class="btn pri">Open room</button></form>
+  </div>
+  <button class="link" data-do="menu">Back</button>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <div class="lhead"><div><span>Room code</span><h2 id="l-code"></h2></div><div class="row"><button class="btn pri" data-do="copyinvite">Copy invitation</button><button class="btn" id="l-link" data-do="copylink">Copy link only</button><button class="btn micbtn" data-do="mic">Turn microphone on</button><select class="v-mode" aria-label="When your microphone is heard"><option value="ptt">Hold V to talk</option><option value="open">Always open</option></select></div></div>
+  <p id="l-msg" role="status"></p>
+  <div class="cols two">
+    <div>
+      <h3 id="l-count"></h3><ul class="people"></ul>
+      <div id="l-host"><div class="row"><select id="l-diff" aria-label="Difficulty"></select><button class="btn pri" data-do="night">Start a new night</button><button class="btn" id="l-cont" data-do="resumenight" hidden>Continue your saved night <small></small></button></div></div>
+      <p id="l-guest">Waiting for the host to start.</p>
+      <div id="l-opts" class="form"><h3>Room settings</h3><label>Password <span><input id="l-pw" type="text" maxlength="40" autocomplete="off" placeholder="None"><button class="btn" id="l-pwset" type="button">Save</button></span></label><label>Most players <select data-o="max"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>Lock the room to new people <input type="checkbox" data-o="locked"></label><label>Voices carry by radio when far apart <input type="checkbox" data-o="radio"></label><label>The Luthier can hear your voices <input type="checkbox" data-o="ears"></label></div>
+    </div>
+    <div class="chatpane"><h3>Chat</h3><div id="l-log"></div><form id="l-chat"><input id="l-say" maxlength="200" aria-label="Chat message" placeholder="Message everyone" autocomplete="off"><button class="btn">Send</button></form></div>
+  </div>
+  <button class="link" data-do="leaveroom">Leave the room</button>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <h2>Held breath</h2>
+  <nav><button data-do="resume">Resume</button><button data-do="journal">Journal</button><button data-do="sounds">Sound studio</button><button data-do="settings">Settings</button><button data-do="help">How to survive</button><button data-do="retry" id="p-retry">Return to last save</button><button data-do="quit" id="p-quit">Quit to menu</button></nav>
+  <div id="p-room" hidden><h3>Room <span id="p-code"></span></h3><ul class="people"></ul><div class="row"><button class="btn micbtn" data-do="mic">Turn microphone on</button><select class="v-mode" aria-label="When your microphone is heard"><option value="ptt">Hold V to talk</option><option value="open">Always open</option></select><label class="sl">Friends’ voices <input type="range" id="v-vol" min="0" max="2" step=".1"></label><button class="btn" id="p-lock" data-do="lockroom">Lock the room</button></div><p>The night does not stop while this is open.</p></div>
+</section>
+
+<section id="settings" class="screen" hidden>
+  <h2>Settings</h2>
+  <div class="cols two">
+  <div class="form"><h3>Sound</h3>
+    <label><b>Master volume</b> <span><input type="range" data-a="master" min="0" max="1" step=".01"><output></output></span></label>
+    <label>Music <span><input type="range" data-a="music" min="0" max="1.5" step=".05"><output></output></span></label>
+    <label>Sound effects <span><input type="range" data-a="fx" min="0" max="1.5" step=".05"><output></output></span></label>
+    <label>Footsteps <span><input type="range" data-a="footsteps" min="0" max="1.5" step=".05"><output></output></span></label>
+    <label>Monsters <span><input type="range" data-a="monsters" min="0" max="1.5" step=".05"><output></output></span></label>
+    <label>Rain and thunder <span><input type="range" data-a="rain" min="0" max="1.5" step=".05"><output></output></span></label>
+    <label>Wind <span><input type="range" data-a="wind" min="0" max="1.5" step=".05"><output></output></span></label>
+    <label>Room ambience <span><input type="range" data-a="ambience" min="0" max="1.5" step=".05"><output></output></span></label>
+    <p class="hint">Sound effects covers doors, items, sudden scares and your own breathing. The Sound studio adjusts each sound by itself.</p>
+  </div>
+  <div class="form"><h3>Picture and controls</h3>
+    <p><button class="btn pri" data-do="graphics">Graphics settings</button></p>
+    <label>Mouse sensitivity <span><input type="range" data-s="sens" min=".2" max="3" step=".05"><output></output></span></label>
+    <label>Field of view <span><input type="range" data-s="fov" min="60" max="100" step="1"><output></output></span></label>
+    <label>Brightness <span><input type="range" data-s="bright" min=".6" max="2" step=".05"><output></output></span></label>
+    <label>Invert vertical look <input type="checkbox" data-s="invert"></label>
+    <label>Captions for important sounds <input type="checkbox" data-s="captions"></label>
+    <label>Camera shake <input type="checkbox" data-s="shake"></label>
+    <label>Film grain <input type="checkbox" data-s="grain"></label>
+    <label>Flashes of light <input type="checkbox" data-s="flash"></label>
+  </div>
+  </div>
+  <p><button class="link" data-do="sounds">Sound studio</button> <button class="link" data-do="fs">Toggle fullscreen</button> <button class="link" data-do="back">Back</button></p>
+</section>
+
+<section id="account" class="screen" hidden>
+  <h2>Your profile</h2>
+  <p id="a-msg" role="status"></p>
+  <div class="cols two" id="a-body"></div>
+  <button class="link" data-do="menu">Back</button>
+</section>
+
+<section id="graphics" class="screen" hidden>
+  <h2>Graphics settings</h2>
+  <p id="g-info"></p><p id="g-msg" role="status"></p>
+  <div class="cols two" id="g-body"></div>
+  <p class="hint">Changes apply at once and are saved automatically.</p>
+  <button class="link" data-do="gback">Back</button>
+</section>
+
+<section id="help" class="screen" hidden>
+  <h2>How to survive</h2>
+  <div class="cols">
+    <dl class="keysl"><div><dt>W A S D</dt><dd>Move</dd></div><div><dt>Shift</dt><dd>Run, loudly</dd></div><div><dt>C</dt><dd>Crouch and walk softly</dd></div><div><dt>Space</dt><dd>Hold your breath</dd></div><div><dt>E or click</dt><dd>Use, take, open, hide</dd></div><div><dt>F</dt><dd>Lamp on or off</dd></div><div><dt>R</dt><dd>Change battery</dd></div><div><dt>G</dt><dd>Throw a bottle</dd></div><div><dt>H</dt><dd>Take a sedative: heals and calms</dd></div><div><dt>Tab</dt><dd>Journal</dd></div><div><dt>T</dt><dd>Text chat, with friends</dd></div><div><dt>V</dt><dd>Hold to talk, with friends</dd></div><div><dt>Esc</dt><dd>Pause</dd></div></dl>
+    <div><h3>The Luthier hunts sound</h3><p>He is blind. Crouch, hold your breath when he is close, and throw glass to send him elsewhere.</p><h3>The Wick hunts light</h3><p>She sees your lamp and lit rooms. In the dark she drifts past. She barely hears.</p><h3>The Echo hunts your path</h3><p>It walks exactly where you walked, some seconds later. Hiding is useless. Move in loops.</p><h3>They learn</h3><p>Use the same kind of hiding place too often and they will start checking it.</p><h3>Together</h3><p>A friend who falls can be helped up: hold E beside them. Keys, notes and puzzles are shared; batteries, bottles and sedatives are your own, but you can hand them over. The lost return at a tape recorder.</p><h3>Playing with friends</h3><p>One of you opens a room and sends the code or the link. If someone drops out, the game reconnects by itself and keeps their place.</p><h3>If it runs badly</h3><p>Turn on FPS Boost in the main menu, or choose Low under Settings, Graphics. The frame counter is there too.</p></div>
+  </div>
+  <button class="link" data-do="back">Back</button>
+</section>
+
+<section id="journal" class="screen" hidden><h2>Journal</h2><div id="j-body" class="cols"></div><button class="link" data-do="back">Close</button></section>
+
+<section id="death" class="screen" hidden><h2>The tape runs out</h2><p id="d-why"></p><p id="d-wait" hidden>Waiting for the host to rewind the tape.</p><nav><button data-do="retry" id="d-retry">Rewind to last save</button><button data-do="quit" id="d-quit">Quit to menu</button></nav></section>
+
+<section id="end" class="screen" hidden><h2 id="e-title"></h2><div id="e-text"></div><dl id="e-stats"></dl><p id="e-hint"></p><nav><button data-do="tolobby" id="e-lobby" hidden>Back to the room</button><button data-do="quit">Return to the jetty</button></nav></section>
+
+<div id="studio" hidden role="dialog" aria-label="Sound studio">
+  <header><h2>Sound studio</h2><label class="sl">Master volume <input type="range" id="st-master" min="0" max="1.5" step=".05"><output></output></label><div class="acts"><button class="btn" id="st-restore">Restore all originals</button><button class="btn" id="st-discard">Discard</button><button class="btn pri" id="st-apply">Apply changes</button><button class="btn" id="st-close">Close</button></div></header>
+  <p id="st-msg" role="status"></p>
+  <div class="grid"><nav id="st-cats" aria-label="Sound categories"></nav><section class="mid"><div id="st-head"></div><div id="st-rows"></div></section><aside id="st-lib"></aside></div>
+  <input type="file" id="st-file" accept=".mp3,.wav,.ogg,.oga,audio/mpeg,audio/wav,audio/ogg" multiple hidden>
+  <div id="st-ask" hidden></div>
+</div>
+
+<div id="loading"><h1>Hollow<br>Register</h1><div class="bar"><i id="load-b"></i></div><p id="load-t">Lighting the lamp</p></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/graphics.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/post.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/soundstudio.js"></script>
+<script src="js/props.js"></script>
+<script src="js/world.js"></script>
+<script src="js/monsters.js"></script>
+<script src="js/bodies.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/game.js"></script>
+<script src="js/net-config.js"></script>
+<script src="js/net.js"></script>
+<script src="js/coop.js"></script>
+<script src="js/account-config.js"></script>
+<script src="js/account.js"></script>
+<script>
+document.getElementById('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button data-do="start" data-d="${k}"><b>${d.name}</b><span>${d.text}</span></button>`).join('');
+document.getElementById('l-diff').innerHTML = Object.entries(DIFF).map(([k, d]) => `<option value="${k}" ${k === 'murmur' ? 'selected' : ''}>${d.name}</option>`).join('');
+</script>
+</body>
+</html>
