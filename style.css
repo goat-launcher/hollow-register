@@ -148,3 +148,5 @@ input:not([type=range]):not([type=checkbox]):not([type=file]){background:#0f0d0a
 #story p{font-family:"IM Fell DW Pica",serif}
 #tricks{position:absolute;right:26px;bottom:22px;font-size:16px;color:var(--dim);text-align:right;display:grid;gap:2px}#tricks[hidden]{display:none}#tricks b{color:var(--ink);font-weight:600}#tricks .none{opacity:.45}#tricks kbd{font:inherit;color:var(--ink);margin-right:7px}
 @media (max-height:820px){#menu h1{font-size:clamp(46px,7.6vw,84px)}#menu nav button{padding-top:1px;padding-bottom:1px}}
+
+#meet{position:fixed;left:6vw;bottom:15vh;z-index:4;pointer-events:none;color:#f6e6c8;text-shadow:0 3px 18px #000}#meet b{display:block;font:400 clamp(46px,8vw,112px)/.95 'Rubik Wet Paint','Georgia',serif;color:#e8402c}#meet span{display:block;margin-top:14px;font-size:clamp(16px,1.6vw,24px);max-width:36ch}#meet.go b{animation:meetIn .5s cubic-bezier(.1,1.5,.3,1) both}#meet.go span{animation:fadeUp .5s .35s both}@keyframes meetIn{from{transform:translateX(-30%) skewX(24deg);opacity:0}}@keyframes fadeUp{from{transform:translateY(16px);opacity:0}}@media (prefers-reduced-motion:reduce){#meet.go b,#meet.go span{animation:none}}

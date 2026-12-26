@@ -116,7 +116,7 @@ class Monster {
   }
   pose(dt) {
     if (this.kind !== 'echo') this.reach = damp(this.reach, this.state === 'hunt' && this.dp < 3.2 ? 1 : this.force || 0, 6, dt); const ph = this.ph; this.b.anim(this, dt); this.obj.position.set(this.x, 0, this.z); this.obj.rotation.y = this.yaw;
-    if (this.K.step && Math.floor(ph / Math.PI) !== Math.floor(this.ph / Math.PI) && this.speedNow > 0.2) { Snd.play(this.K.stepSnd || 'luthier_step', { pos: { x: this.x, y: 0.1, z: this.z }, vol: 0.55 + this.run * 0.45, rate: rnd(0.9, 1.08), ref: 2.6 }); if (this.ld < 7) this.G.shake(0.05 + this.run * 0.1); }
+    if (this.K.step && Math.floor(ph / Math.PI) !== Math.floor(this.ph / Math.PI) && this.speedNow > 0.2) { Snd.play(this.K.stepSnd || 'luthier_step', { pos: { x: this.x, y: 0.1, z: this.z }, vol: 0.55 + this.run * 0.45, rate: rnd(0.9, 1.08), ref: 2.6 }); const Q = this.K.quake || 0; if (Q) Snd.play('giant_step', { pos: { x: this.x, y: 0.1, z: this.z }, vol: Math.min(1, 0.3 + Q * 0.2), rate: rnd(0.9, 1.1) * (Q > 2 ? 0.8 : 1), ref: 2.6 }); if (this.ld < 7 + Q * 2) this.G.shake((0.05 + this.run * 0.1) * (1 + Q * 0.7) * (1 - this.ld / (9 + Q * 3))); }
     this.sT = (this.sT || 0) - dt; if (this.sT <= 0) { this.sT = 0.06; this.idle?.move(this.pos()); this.idle?.set(this.state === 'lurk' ? 0.05 : this.state === 'hunt' ? 0.35 : 1, 0.6); this.chase?.move(this.pos()); }
   }
   /* a new body at the current level of detail, same mind */
