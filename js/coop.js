@@ -38,7 +38,7 @@ const CHECK = {
   drawer: (P, v) => Number.isInteger(v), bottle: (P, ...a) => a.length === 6 && a.every(Number.isFinite), snd: (P, id, x, y, z) => typeof id === 'string' && [x, y, z].every(Number.isFinite), note: (P, t, x, id) => typeof t === 'string' && typeof x === 'string' && typeof id === 'string',
   save: (P, x, z) => near(P, x, z, 5) && !G.hunted(), revive: (P, id) => { const q = Net.players.get(id); return !!q && q.on && q.life === 1 && !P.life && near(P, q.x, q.z, 4); }, gift: (P, id, k) => { const q = Net.players.get(id); return !!q && q.on && near(P, q.x, q.z, 5) && ((P.isMe ? G.supply : P.supply)?.[k] || 0) > 0; }, ending: (P, id) => id === 'tide' ? G.has('it:boatkey') : G.has('silenced')
 };
-const HOSTACT = { go(P, n) { if (LEVELS[n] && n === G.lv + 1) Net.askGo(P, n); } };
+const HOSTACT = { go(P, n) { if (LEVELS[n] && n < 5 && n === G.lv + 1) Net.askGo(P, n); } };
 
 /* ---------- The game's side of playing together ---------- */
 Object.assign(G, {
@@ -52,7 +52,7 @@ Object.assign(G, {
   busyHide(h) { if (!Net.on) return null; return Net.others().find(P => P.hiding?.h === h); },
   /* a sound everyone nearby should hear, wherever it was caused */
   wsfx(id, pos, o = {}) { this.sfx(id, pos, o); if (Net.on) Net.act('snd', [id, r2(pos.x), r2(pos.y), r2(pos.z), o.vol ?? 1, o.rate ?? 1]); },
-  heard(x, z, r) { if (this.auth) this.M.luthier?.hear(x, z, r, 'event', this.p); else Net.tell('*', { t: 'hear', e: Net.epoch, x, z, r, s: 'event' }); },
+  heard(x, z, r) { if (this.auth) this.hearAll(x, z, r, 'event', this.p); else Net.tell('*', { t: 'hear', e: Net.epoch, x, z, r, s: 'event' }); },
   spread(p) { if (!Net.on) return; const i = [...Net.players.keys()].sort((a, b) => a - b).indexOf(Net.me); if (i < 1) return; const w = this.world, o = [[1, 0], [-1, 0], [0, 1.2], [1, 1.2], [-1, 1.2], [0, -1.2], [1, -1.2]]; for (let k = 0; k < o.length; k++) { const [a, b] = o[(i - 1 + k) % o.length], x = p.x + a, z = p.z + b; if (w.walkable(x, z) && w.los(p.x, p.z, x, z)) { p.x = x; p.z = z; return; } } },
 
   goDown() { const p = this.p; p.life = 1; p.downT = 75; p.hp = 0; this.reviving = null; this.immune = 0; this.toast('You are down. Your friends can still reach you'); this.hud(); },
@@ -82,11 +82,11 @@ class Puppet extends Monster {
   constructor(k, g) { super(k, g); this.tr = new Track(); this.tg = 0; this.vis = false; }
   spawn() {} emerge() { return true; } leave() {} place() {} set() {} hear() {} beginEcho() {} beginSearch() {} stun() {} quietLoops() { if (this.off) super.quietLoops(); } dispose() { this.off = true; super.dispose(); }
   net(s, at) {
-    const [, st, x, z, yaw, run, reach, sus, bits, tg, fall, sp] = s, was = this.state; this.tg = tg; this.nrun = run; this.force = reach; this.sus = sus; this.crouch = !!(bits & 2); this.fallen = fall; this.nsp = sp; const v = !!(bits & 1); if (this.hold) return; this.tr.push(at, x, z, yaw, v !== this.vis);
+    const [, st, x, z, yaw, run, reach, sus, bits, tg, fall, sp, ex] = s, was = this.state; this.tg = tg; if (ex) this.ex = ex; this.nrun = run; this.force = reach; this.sus = sus; this.crouch = !!(bits & 2); this.fallen = fall; this.nsp = sp; const v = !!(bits & 1); if (this.hold) return; this.tr.push(at, x, z, yaw, v !== this.vis);
     if (v !== this.vis) { this.vis = v; this.obj.visible = v; if (v) this.idle = this.idle || Snd.play(this.kind + '_idle', { pos: { x, y: this.K.h, z }, fade: 1.5, quiet: true }); else { this.off = true; this.quietLoops(); this.off = false; } } const lv = !!(bits & 4); if (lv && !this.live) this.G.onEchoLive(); this.live = lv; if (fall > 0 && this.idle) { this.off = true; this.quietLoops(); this.off = false; } if (st !== was) super.set(st);
   }
   update(dt) {
-    this.t += dt; if (this.hold) { this.hold.t -= dt; Object.assign(this, { x: this.hold.x, z: this.hold.z, yaw: this.hold.yaw + Math.sin(this.G.time * 40) * 0.04 }); if (this.hold.t <= 0) this.hold = null; } else if (this.tr.at(this)) { this.x = this.ax; this.z = this.az; this.yaw = this.ayaw; }
+    this.t += dt; this.tm += dt; if (this.hold) { this.hold.t -= dt; Object.assign(this, { x: this.hold.x, z: this.hold.z, yaw: this.hold.yaw + Math.sin(this.G.time * 40) * 0.04 }); if (this.hold.t <= 0) this.hold = null; } else if (this.tr.at(this)) { this.x = this.ax; this.z = this.az; this.yaw = this.ayaw; }
     if (!this.vis) return; this.speedNow = damp(this.speedNow, this.hold ? 0 : this.nsp || 0, 9, dt); this.run = damp(this.run, this.hold ? 1 : this.nrun || 0, 6, dt); if (this.hold) this.force = 1; if (this.kind === 'echo') { this.reach = damp(this.reach, this.force || 0, 5, dt); if (this.ld < 4.5 && !this.nearF) { this.nearF = true; Snd.play('echo_near', { pos: this.pos() }); } else if (this.ld > 9) this.nearF = false; } const d = this.dp; this.dp = 99; this.pose(dt); this.dp = d; if (this.fallen) this.obj.rotation.x = this.fallen * 1.4;
   }
 }

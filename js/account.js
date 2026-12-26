@@ -5,7 +5,7 @@ const ACH = {
   hunt: ['Not this one', 'Lose a hunter that was chasing you'], wax1: ['Warm wax', 'Find a wax cylinder'], wax5: ['All five', 'Find every wax cylinder in one night'], pages: ['Good listener', 'Read 12 pages in one night'],
   tide: ['Low tide', 'Find the ending “Slack Water”'], silence: ['Quiet at last', 'Find the ending “Silence”'], encore: ['Encore', 'Find the ending “Encore”'], unrecorded: ['Unrecorded', 'Find the ending “The Unrecorded”'],
   clean: ['Clear recording', 'Finish a night without dying'], open: ['Nowhere to hide', 'Finish a night without using a hiding place'], loud: ['Answered loudly', 'Finish on Scream or Silence difficulty'],
-  duo: ['Two sets of footsteps', 'Reach a new area with a friend'], lift: ['Up you get', 'Revive a friend'], choir: ['Choir', 'Finish a night with friends']
+  party: ['Best birthday ever', 'Survive the Panic Party'], duo: ['Two sets of footsteps', 'Reach a new area with a friend'], lift: ['Up you get', 'Revive a friend'], choir: ['Choir', 'Finish a night with friends']
 };
 const TINTS = { clear: ['Clear', 0xffecc8, null], amber: ['Amber', 0xffb866, 'isle'], cold: ['Cold', 0xbcd8ff, 'wax5'], green: ['Sea glass', 0xb4ffcf, 'choir'], red: ['Darkroom', 0xff7a5c, 'loud'] };
 const Ach = {

@@ -12,7 +12,7 @@ function hand(par, m, len, side, seed) { const h = node(par), f = []; const palm
 
 /* ---------- Minds ---------- */
 const KINDS = {
-  luthier: { make: () => makeLuthier(), name: 'the Luthier', roam: 1.15, search: 1.7, hunt: 4.15, step: 1.5, reach: 1.25, h: 1.5 },
+  luthier: { make: () => makeLuthier(), name: 'the Luthier', roam: 1.15, search: 1.7, hunt: 4.15, step: 1.5, reach: 1.25, h: 1.5, ears: 1 },
   wick:    { make: () => makeWick(),    name: 'the Wick',    roam: 0.95, search: 1.5, hunt: 3.85, step: 0,   reach: 1.2,  h: 1.7 },
   echo:    { make: () => makeEcho(),    name: 'the Echo',    roam: 0,    search: 0,   hunt: 0,    step: 0,   reach: 0.95, h: 1.5 }
 };
@@ -29,12 +29,12 @@ class Monster {
   leave() { this.set('away'); this.obj.visible = false; this.quietLoops(); }
   quietLoops() { this.idle?.stop(0.6); this.idle = null; this.chase?.stop(0.6); this.chase = null; }
   pos() { return { x: this.x, y: this.K.h, z: this.z }; }
-  set(s) { if (this.state === s) return; const was = this.state; this.state = s; this.tm = 0; this.path = null; this.wait = 0; if (s === 'hunt') { Snd.play(this.kind + '_alert', { pos: this.pos(), ref: 4 }); this.chase?.stop(0.2); this.chase = Snd.play(this.kind + '_chase', { pos: this.pos(), ref: 3, fade: 0.5 }); this.G.onHunt(this); this.huntT = 0; } else if (was === 'hunt') { this.chase?.stop(1.2); this.chase = null; if (s !== 'away') this.G.onLost(this, s); } }
+  set(s) { if (this.state === s) return; const was = this.state; this.state = s; if (this.K.on?.[s]) Snd.play(this.K.on[s], { pos: this.pos(), ref: 3 }); this.tm = 0; this.path = null; this.wait = 0; if (s === 'hunt') { Snd.play(this.kind + '_alert', { pos: this.pos(), ref: 4 }); this.chase?.stop(0.2); this.chase = Snd.play(this.kind + '_chase', { pos: this.pos(), ref: 3, fade: 0.5 }); this.G.onHunt(this); this.huntT = 0; } else if (was === 'hunt') { this.chase?.stop(1.2); this.chase = null; if (s !== 'away') this.G.onLost(this, s); } }
   goto(x, z, avoid) { const w = this.G.world; this.path = w.path(this.x, this.z, x, z, avoid); this.pi = 0; return !!(this.path && this.path.length); }
 
   /* a noise somewhere in the level; loud = radius in metres at which it is noticed */
   hear(x, z, loud, src, P) {
-    if (!this.active || this.kind !== 'luthier' || this.state === 'stun') return; const w = this.G.world; const d = dist2(x, z, this.x, this.z), k = loud * this.G.diff.sense * (w.los(this.x, this.z, x, z) ? 1 : 0.62) * (this.state === 'hunt' ? 1.5 : 1); if (d > k) return; const s = 1 - d / k;
+    if (!this.active || !this.K.ears || this.state === 'stun') return; const w = this.G.world; const d = dist2(x, z, this.x, this.z), k = loud * this.G.diff.sense * (w.los(this.x, this.z, x, z) ? 1 : 0.62) * (this.state === 'hunt' ? 1.5 : 1); if (d > k) return; const s = 1 - d / k;
     if (this.state === 'hunt') { if (src === 'player' && P && P !== this.P) { if (this.seen < 0.8 && d > this.dp * 0.7) return; this.P = P; this.dp = d; } this.last = { x, z, t: this.G.time }; this.seen = 0; return; }
     this.sus += src === 'player' ? 0.16 + s * 0.5 : 0.1; if (src === 'player' && (this.sus >= 1 || (s > 0.62 && loud > 6))) { this.last = { x, z, t: this.G.time }; this.sus = 1; if (P) this.P = P; this.set('hunt'); }
     else { if (this.state !== 'investigate') this.set('investigate'); this.last = { x: x + rnd(-1, 1) * d * 0.12, z: z + rnd(-1, 1) * d * 0.12, t: this.G.time }; this.path = null; this.lureUntil = src === 'lure' ? this.G.time + 7 : 0; }
@@ -116,7 +116,7 @@ class Monster {
   }
   pose(dt) {
     if (this.kind !== 'echo') this.reach = damp(this.reach, this.state === 'hunt' && this.dp < 3.2 ? 1 : this.force || 0, 6, dt); const ph = this.ph; this.b.anim(this, dt); this.obj.position.set(this.x, 0, this.z); this.obj.rotation.y = this.yaw;
-    if (this.K.step && Math.floor(ph / Math.PI) !== Math.floor(this.ph / Math.PI) && this.speedNow > 0.2) { Snd.play('luthier_step', { pos: { x: this.x, y: 0.1, z: this.z }, vol: 0.55 + this.run * 0.45, rate: rnd(0.9, 1.08), ref: 2.6 }); if (this.ld < 7) this.G.shake(0.05 + this.run * 0.1); }
+    if (this.K.step && Math.floor(ph / Math.PI) !== Math.floor(this.ph / Math.PI) && this.speedNow > 0.2) { Snd.play(this.K.stepSnd || 'luthier_step', { pos: { x: this.x, y: 0.1, z: this.z }, vol: 0.55 + this.run * 0.45, rate: rnd(0.9, 1.08), ref: 2.6 }); if (this.ld < 7) this.G.shake(0.05 + this.run * 0.1); }
     this.sT = (this.sT || 0) - dt; if (this.sT <= 0) { this.sT = 0.06; this.idle?.move(this.pos()); this.idle?.set(this.state === 'lurk' ? 0.05 : this.state === 'hunt' ? 0.35 : 1, 0.6); this.chase?.move(this.pos()); }
   }
   /* a new body at the current level of detail, same mind */

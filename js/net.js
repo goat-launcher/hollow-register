@@ -3,7 +3,7 @@
    Everyone moves their own character. Two ways to carry messages share one interface:
    RtcLink  - browser to browser (WebRTC, introduced by PeerJS)
    RoomLink - the live room of a claude.ai artifact, where direct links are not allowed */
-const NETV = 1, NET_PREFIX = 'hollow-register-v1-', CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const NETV = 2, NET_PREFIX = 'panic-party-v2-', CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => CODE_ABC[b % CODE_ABC.length]).join('');
 const newToken = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -91,7 +91,7 @@ class Track {
 
 const Net = {
   on: false, host: false, me: 1, code: '', pw: '', link: null, players: new Map(), epoch: 0, playing: false, state: 'off', banned: new Set(), queue: [], parts: new Map(), sendT: 0, seq: 0, chat: [], opts: null, slots: {},
-  freshOpts: () => ({ locked: false, max: 6, radio: true, ears: true }),
+  freshOpts: () => ({ locked: false, max: 6, radio: true, ears: true, mimic: true, story: false }),
   get inClaude() { return typeof window.claude?.use === 'function'; },
   cb() { const L = {}; return Object.assign(L, { msg: (p, s, f) => L.link === this.link && this.raw(p, s, f), gone: p => L.link === this.link && this.gone(p), fail: () => L.link === this.link && this.lostLink(), call: c => Vox.incoming(c), voice: (p, d) => Vox.packet(this.byPeer(p), d) }); },
   /* a random mark for this browser, so a removed guest cannot simply walk back in */
@@ -101,7 +101,7 @@ const Net = {
   byPeer(peer) { for (const P of this.players.values()) if (P.peer === peer && !P.isMe) return P; return null; },
   others() { return [...this.players.values()].filter(P => !P.isMe && P.on); },
   invite() { const u = this.inClaude ? 'https://claude.ai/artifact/CWfwLDbgnR1VrzzZ7TJZAb' : /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : ''; return u ? `${u}#join-${this.code}` : ''; },
-  inviteText() { const l = this.invite(); return `Play Hollow Register with me.\n${l ? 'Open: ' + l : 'Open your copy of the game and choose “Play with friends”.'}\nRoom code: ${this.code}${this.pw ? '\nThe room has a password. Ask me for it.' : ''}`; },
+  inviteText() { const l = this.invite(); return `Come to my Panic Party.\n${l ? 'Open: ' + l : 'Open your copy of the game and choose “Play with friends”.'}\nRoom code: ${this.code}${this.pw ? '\nThe room has a password. Ask me for it.' : ''}`; },
 
   async create(name, col, pw, reopen) {
     this.stop(true); this.state = 'opening'; const l = this.newLink(); this.host = true; this.pw = pw || ''; this.opts = reopen?.opts || this.freshOpts(); this.code = reopen?.code || newCode(); this.slots = reopen?.slots || {}; this.epoch = reopen ? (reopen.epoch || 0) + 1 : 1;
@@ -133,8 +133,8 @@ const Net = {
     switch (m.t) {
       case 'c': this.readState(P, m); break;
       case 'act': if (m.e === this.epoch) this.later(() => this.commit(P, m.n, m.a)); break;
-      case 'hear': if (m.e === this.epoch && G.state === 'play') G.M.luthier?.hear(num(m.x, -9, 500), num(m.z, -9, 500), num(m.r, 0, 40), m.s === 'event' ? 'event' : 'player', P); break;
-      case 'me': Object.assign(P, { hp: num(m.hp, 0, 3), bat: num(m.bat, 0, 1), supply: { battery: num(m.s?.[0], 0, 99), bottle: num(m.s?.[1], 0, 99), sedative: num(m.s?.[2], 0, 99) } }); this.slots[P.token] = this.slot(P); break;
+      case 'hear': if (m.e === this.epoch && G.state === 'play') G.hearAll(num(m.x, -9, 500), num(m.z, -9, 500), num(m.r, 0, 40), m.s === 'event' ? 'event' : 'player', P); break;
+      case 'me': Object.assign(P, { hp: num(m.hp, 0, 3), bat: num(m.bat, 0, 1), supply: { battery: num(m.s?.[0], 0, 99), bottle: num(m.s?.[1], 0, 99), sedative: num(m.s?.[2], 0, 99), ...(Number.isFinite(m.s?.[3]) ? { banana: num(m.s[3], 0, 99), cushion: num(m.s[4], 0, 99), jackbox: num(m.s[5], 0, 99) } : {}) } }); this.slots[P.token] = this.slot(P); break;
       case 'chat': this.say(P, m.x); break;
       case 'po': if (m.at > 0) P.ping = Math.round(Math.max(0, performance.now() - num(m.at, 0, 1e12))); break;
       case 'resync': this.sendFix(peer); break;
@@ -163,7 +163,7 @@ const Net = {
       case 'toast': G.toast(String(m.x)); break;
       case 'cd': UI.countdown(m); break;
       case 'chk': { const f = Object.keys(G.flags).length !== m.f || this.doors() !== m.d; this.bad = f ? (this.bad || 0) + 1 : 0; if (this.bad > 1) { this.bad = 0; this.tell('*', { t: 'resync' }); } break; }
-      case 'fix': G.flags = G.world.flags = m.f; G.inv = m.i; if (m.o) G.objective(m.o); for (const i of G.world.items) if (i.take && G.has(i.id)) { i.on = false; i.m.visible = false; } G.world.doors.forEach((d, i) => { const v = +m.d[i]; if (d.open !== !!(v & 1)) G.world.setDoor(d, !!(v & 1)); d.locked = !!(v & 2); }); break;
+      case 'fix': G.flags = G.world.flags = m.f; G.inv = m.i; if (m.st) G.stats = Object.assign(m.st, { time: G.stats.time }); if (G.lv === 5 && m.tr) { for (const t of [...G.traps]) G.dropTrap(t); for (const [id, k, x, z, by] of m.tr) if (Object.hasOwn(PRANKS, k)) G.layTrap({ id, k, x, z, by, at: 0 }); G.trapN = m.tn; } if (m.o) G.objective(m.o); for (const i of G.world.items) if (i.take && G.has(i.id)) { i.on = false; i.m.visible = false; } G.world.doors.forEach((d, i) => { const v = +m.d[i]; if (d.open !== !!(v & 1)) G.world.setDoor(d, !!(v & 1)); d.locked = !!(v & 2); }); break;
     }
   },
   /* ordered messages wait while an area is loading */
@@ -211,7 +211,7 @@ const Net = {
     const w = m.w, p = G.p, y = m.you; if (!LEVELS[w.lv] || !DIFF[w.diff]) return; Object.assign(G, { seed: w.seed, diffId: w.diff, diff: DIFF[w.diff], party: w.party, flags: w.flags, inv: w.inv, notes: w.notes, stats: w.stats, learn: w.learn }); p.life = 0; if (y) { p.hp = y.hp; p.bat = y.bat; G.supply = y.supply; } if (m.intro) return G.coopIntro(w.lv); G.load(w.lv, y && y.x !== undefined && !m.fresh ? { x: y.x, z: y.z, yaw: y.yaw, obj: w.obj } : undefined);
   },
   startNight(diff) {
-    G.diffId = diff; G.diff = DIFF[diff]; G.seed = (Math.random() * 1e9) | 0; G.flags = {}; G.inv = {}; G.notes = []; G.stats = { time: 0, deaths: 0, hides: 0, notes: 0 }; G.learn = { hides: {}, rooms: {} }; G.obj = ''; for (const P of this.players.values()) Object.assign(P, { hp: G.diff.hp, bat: 1, life: 0, supply: { battery: 1, bottle: 1, sedative: 1 } }); G.supply = G.p.supply; this.level(0, true);
+    G.diffId = diff; G.diff = DIFF[diff]; G.seed = (Math.random() * 1e9) | 0; G.flags = {}; G.inv = {}; G.notes = []; G.stats = { time: 0, deaths: 0, hides: 0, notes: 0 }; G.learn = { hides: {}, rooms: {} }; G.obj = ''; for (const P of this.players.values()) Object.assign(P, { hp: G.diff.hp, bat: 1, life: 0, supply: { battery: 1, bottle: 1, sedative: 1 } }); G.supply = G.p.supply; this.level(this.opts.story ? 0 : 5, true);
   },
   /* move everyone to an area */
   level(n, intro) { this.playing = true; this.epoch++; this.cd = null; G.lv = n; G.party = [...this.players.values()].filter(P => P.on).length; for (const P of this.players.values()) { if (P.life) P.hp = 1; P.life = 0; P.hp = Math.max(1, P.hp || 1); if (!P.isMe && P.on) this.sendLoad(P, P, { fresh: true, intro: !!intro }); } if (intro) G.coopIntro(n); else G.load(n); this.keepHost(); },
@@ -231,9 +231,9 @@ const Net = {
   readBits(P, b) { P.bits = b; P.crouch = !!(b & 1); P.run = !!(b & 2); P.lampOn = !!(b & 4); P.holding = !!(b & 8); P.busy = !!(b & 16); P.talk = !!(b & 32); P.helping = !!(b & 64); P.typing = !!(b & 128); },
   readState(P, m) {
     if (m.e !== this.epoch || G.state !== 'play' || !Array.isArray(m.p)) return; if (P.q !== undefined && m.q <= P.q && P.q - m.q < 1000) return; P.q = m.q; const [, x, z, yaw, pitch, bits, hide, life, hp] = m.p, now = performance.now(), dt = clamp((now - (P.at || now)) / 1000, 0.03, 0.5); P.at = now; const nx = num(x, 0, 500, P.x), nz = num(z, 0, 500, P.z); if (!P.wait) { P.vx = lerp(P.vx, (nx - P.x) / dt, 0.4); P.vz = lerp(P.vz, (nz - P.z) / dt, 0.4); } else { P.vx = P.vz = 0; } const first = P.wait; P.wait = false; P.x = nx; P.z = nz; P.yaw = num(yaw, -9, 9); P.pitch = num(pitch, -2, 2); this.readBits(P, bits | 0); P.life = num(life | 0, 0, 2); P.hp = num(hp, 0, 3); P.tr.push(num(m.at, 0, 1e12), nx, nz, P.yaw, first); if (first) this.sendFix(P.peer);
-    const h = G.world.hides[hide]; if (h && P.hiding?.h !== h) { P.hiding = { h, out: h.out, at: G.time }; G.learn.hides[h.type] = (G.learn.hides[h.type] || 0) + 1; } else if (!h) P.hiding = null; if (m.n > 0) G.M.luthier?.hear(nx, nz, num(m.n, 0, 30), 'player', P); const R = G.world.roomAt(nx, nz); if (R) G.learn.rooms[R.id] = (G.learn.rooms[R.id] || 0) + dt;
+    const h = G.world.hides[hide]; if (h && P.hiding?.h !== h) { P.hiding = { h, out: h.out, at: G.time }; G.learn.hides[h.type] = (G.learn.hides[h.type] || 0) + 1; } else if (!h) P.hiding = null; if (m.n > 0) G.hearAll(nx, nz, num(m.n, 0, 30), 'player', P); const R = G.world.roomAt(nx, nz); if (R) G.learn.rooms[R.id] = (G.learn.rooms[R.id] || 0) + dt;
   },
-  sendFix(peer) { this.tell(peer, { t: 'fix', e: this.epoch, f: G.flags, i: G.inv, d: this.doors(), o: G.obj }); },
+  sendFix(peer) { this.tell(peer, { t: 'fix', e: this.epoch, f: G.flags, i: G.inv, d: this.doors(), o: G.obj, tr: (G.traps || []).map(t => [t.id, t.k, t.x, t.z, t.by]), tn: G.trapN, st: G.stats }); },
   readSnap(m) {
     if (m.e !== this.epoch || G.state !== 'play') return; if (this.sq !== undefined && m.q <= this.sq && this.sq - m.q < 1000) return; this.sq = m.q;
     for (const s of m.p) { const P = this.players.get(s[0]); if (!P || P.isMe) continue; [, P.x, P.z, P.yaw, P.pitch] = s; this.readBits(P, s[5]); const h = G.world.hides[s[6]]; if (h) { if (P.hiding?.h !== h) P.hiding = { h, out: h.out }; } else P.hiding = null; P.life = s[7]; P.hp = s[8]; P.tr.push(m.at, P.x, P.z, P.yaw); }
@@ -247,7 +247,7 @@ const Net = {
     this.pingT = (this.pingT || 0) - dt; if (this.pingT <= 0) { this.pingT = 2; if (this.host) { this.tell('*', { t: 'pi', at: Math.round(now) }); this.roster(); } }
     if (G.state !== 'play') { this.meT = 0; if (this.host || now - (this.idleT || 0) < 1500) return; this.idleT = now; this.tell('*', { t: 'po', at: 0 }); return; }
     this.sendT -= dt; if (this.sendT <= 0) { this.sendT = Math.max(0, this.sendT + 1 / 15); const at = Math.round(now); if (this.host) this.link.fast('*', '0' + JSON.stringify({ t: 's', e: this.epoch, q: ++this.seq, at, p: [...this.players.values()].filter(P => P.on && !P.wait).map(P => this.row(P)), m: Object.values(G.M).map(m => m.pack()) })); else { this.link.fast(this.link.hostPeer, '0' + JSON.stringify({ t: 'c', e: this.epoch, q: ++this.seq, at, n: r2(this.loud || 0), p: this.row(G.p) })); this.loud = 0; } }
-    this.meT = (this.meT || 0) - dt; if (this.meT <= 0) { this.meT = 1; if (!this.host) this.tell('*', { t: 'me', hp: G.p.hp, bat: r2(G.p.bat), s: [G.supply.battery, G.supply.bottle, G.supply.sedative] }); }
+    this.meT = (this.meT || 0) - dt; if (this.meT <= 0) { this.meT = 1; if (!this.host) this.tell('*', { t: 'me', hp: G.p.hp, bat: r2(G.p.bat), s: [G.supply.battery, G.supply.bottle, G.supply.sedative, G.supply.banana, G.supply.cushion, G.supply.jackbox] }); }
     if (this.host) { this.chkT = (this.chkT || 0) - dt; if (this.chkT <= 0) { this.chkT = 3; this.tell('*', { t: 'chk', e: this.epoch, f: Object.keys(G.flags).length, d: this.doors() }); this.keepHost(); } this.hostTick(dt); }
   },
   hostTick(dt) {

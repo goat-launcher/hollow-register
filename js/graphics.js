@@ -3,13 +3,13 @@
 const GFX_OPT = {
   res: ['Resolution', { auto: 'Match window', 720: '720p', 900: '900p', 1080: '1080p', 1440: '1440p', 2160: '4K' }],
   fps: ['FPS limit', { 30: '30', 60: '60', 120: '120', 144: '144', 240: '240', 0: 'Unlimited' }],
-  texture: ['Texture quality', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' }],
-  model: ['Monster detail', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' }],
-  shadow: ['Shadow quality', { off: 'Off', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' }],
-  light: ['Lighting quality', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' }],
+  texture: ['Texture quality', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', max: 'Maximum' }],
+  model: ['Monster detail', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', max: 'Maximum' }],
+  shadow: ['Shadow quality', { off: 'Off', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', max: 'Maximum' }],
+  light: ['Lighting quality', { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra', max: 'Maximum' }],
   aa: ['Anti-aliasing', { off: 'Off', fxaa: 'FXAA', msaa2: 'MSAA 2x', msaa4: 'MSAA 4x', msaa8: 'MSAA 8x' }],
-  ao: ['Ambient occlusion', { off: 'Off', low: 'Low', medium: 'Medium', high: 'High' }],
-  refl: ['Reflections', { off: 'Off', low: 'Low', medium: 'Medium', high: 'High' }],
+  ao: ['Ambient occlusion', { off: 'Off', low: 'Low', medium: 'Medium', high: 'High', max: 'Maximum' }],
+  refl: ['Reflections', { off: 'Off', low: 'Low', medium: 'Medium', high: 'High', max: 'Maximum' }],
   blur: ['Motion blur', { off: 'Off', low: 'Low', high: 'High' }],
   post: ['Post-processing', { off: 'Off', low: 'Reduced', high: 'Full' }]
 };
@@ -17,7 +17,8 @@ const GFX_PRESET = {
   low:    { texture: 'low', model: 'low', shadow: 'low', light: 'low', aa: 'fxaa', ao: 'off', refl: 'off', blur: 'off', post: 'low', view: 24, scale: 0.75 },
   medium: { texture: 'medium', model: 'medium', shadow: 'medium', light: 'medium', aa: 'msaa2', ao: 'low', refl: 'low', blur: 'off', post: 'high', view: 34, scale: 0.9 },
   high:   { texture: 'high', model: 'high', shadow: 'high', light: 'high', aa: 'msaa4', ao: 'medium', refl: 'medium', blur: 'low', post: 'high', view: 44, scale: 1 },
-  ultra:  { texture: 'ultra', model: 'ultra', shadow: 'ultra', light: 'ultra', aa: 'msaa8', ao: 'high', refl: 'high', blur: 'low', post: 'high', view: 70, scale: 1.25 }
+  ultra:  { texture: 'ultra', model: 'ultra', shadow: 'ultra', light: 'ultra', aa: 'msaa8', ao: 'high', refl: 'high', blur: 'low', post: 'high', view: 70, scale: 1.25 },
+  max:    { texture: 'max', model: 'max', shadow: 'max', light: 'max', aa: 'msaa8', ao: 'max', refl: 'max', blur: 'low', post: 'high', view: 90, scale: 1.5 }
 };
 const Gfx = {
   s: null, q: null, texNow: 'high', busy: false,
@@ -30,8 +31,8 @@ const Gfx = {
   /* FPS Boost keeps your choices but holds the costly ones down while it is on */
   eff(k) { const s = this.s; if (!s.boost) return s[k]; const cap = { texture: 'medium', model: 'medium', shadow: 'low', light: 'low', aa: 'fxaa', ao: 'off', refl: 'off', blur: 'off', post: 'low' }, v = s[k]; if (k === 'view') return Math.min(v, 28); if (k === 'scale') return Math.min(v, 0.75); if (!cap[k]) return v; const o = Object.keys(GFX_OPT[k][1]); return o.indexOf(v) <= o.indexOf(cap[k]) ? v : cap[k]; },
   build() {
-    const e = k => this.eff(k), L = { low: { lamps: 2, vol: 6, mates: 1, dust: 120 }, medium: { lamps: 3, vol: 10, mates: 2, dust: 260 }, high: { lamps: 4, vol: 14, mates: 3, dust: 500 }, ultra: { lamps: 6, vol: 26, mates: 4, dust: 900 } }[e('light')], S = { off: [0, 0, 0], low: [512, 0, 0], medium: [1024, 256, 1], high: [1024, 512, 1], ultra: [2048, 1024, 1] }[e('shadow')];
-    return Object.assign({ spot: S[0], lampMap: S[1], lampShadow: !!S[2], softShadow: e('shadow') !== 'low', ao: { off: 0, low: 5, medium: 9, high: 18 }[e('ao')], ssr: { off: 0, low: 12, medium: 22, high: 36 }[e('refl')], msaa: { msaa2: 2, msaa4: 4, msaa8: 8 }[e('aa')] || 0, fxaa: e('aa') === 'fxaa', blur: { off: 0, low: 0.35, high: 0.8 }[e('blur')], post: { off: 0, low: 1, high: 2 }[e('post')], mesh: { low: 0.5, medium: 0.75, high: 1, ultra: 1.4 }[e('model')], view: e('view'), scale: e('scale') }, L);
+    const e = k => this.eff(k), L = { low: { lamps: 2, vol: 6, mates: 1, dust: 120 }, medium: { lamps: 3, vol: 10, mates: 2, dust: 260 }, high: { lamps: 4, vol: 14, mates: 3, dust: 500 }, ultra: { lamps: 6, vol: 26, mates: 4, dust: 900 }, max: { lamps: 8, vol: 40, mates: 6, dust: 900 } }[e('light')], S = { off: [0, 0, 0], low: [512, 0, 0], medium: [1024, 256, 1], high: [1024, 512, 1], ultra: [2048, 1024, 1], max: [4096, 2048, 1] }[e('shadow')];
+    return Object.assign({ spot: S[0], lampMap: S[1], lampShadow: !!S[2], softShadow: e('shadow') !== 'low', ao: { off: 0, low: 5, medium: 9, high: 18, max: 28 }[e('ao')], ssr: { off: 0, low: 12, medium: 22, high: 36, max: 48 }[e('refl')], msaa: { msaa2: 2, msaa4: 4, msaa8: 8 }[e('aa')] || 0, fxaa: e('aa') === 'fxaa', blur: { off: 0, low: 0.35, high: 0.8 }[e('blur')], post: { off: 0, low: 1, high: 2 }[e('post')], mesh: { low: 0.5, medium: 0.75, high: 1, ultra: 1.4, max: 1.8 }[e('model')], view: e('view'), scale: e('scale') }, L);
   },
   /* put the current choices to work, touching only what changed */
   async apply(changed) {
@@ -42,15 +43,15 @@ const Gfx = {
   },
   async textures() {
     if (this.busy) return; const want = this.eff('texture'); if (want === this.texNow) return; this.busy = true; const m = $('g-msg');
-    for (let i = 0; i < TEXTURES.length; i++) { m.textContent = `Repainting textures, ${Math.round(i / TEXTURES.length * 100)}%`; await new Promise(r => setTimeout(r)); this.texNow = want; TEXTURES[i][1](); } syncCloth(); m.textContent = 'Textures updated.'; setTimeout(() => { if (m.textContent === 'Textures updated.') m.textContent = ''; }, 2500); this.busy = false; if (this.eff('texture') !== want) this.textures();
+    for (let i = 0; i < TEXTURES.length; i++) { m.textContent = `Repainting textures, ${Math.round(i / TEXTURES.length * 100)}%`; await new Promise(r => setTimeout(r)); this.texNow = want; TEXTURES[i][1](); } Scan.all(); syncCloth(); m.textContent = 'Textures updated.'; setTimeout(() => { if (m.textContent === 'Textures updated.') m.textContent = ''; }, 2500); this.busy = false; if (this.eff('texture') !== want) this.textures();
   },
-  texScale() { return { low: 0.25, medium: 0.5, high: 1, ultra: 2 }[this.texNow]; }, aniso() { return { low: 1, medium: 4, high: 8, ultra: 16 }[this.texNow]; },
+  texScale() { return { low: 0.25, medium: 0.5, high: 1, ultra: 2, max: 2 }[this.texNow]; }, aniso() { return { low: 1, medium: 4, high: 8, ultra: 16, max: 16 }[this.texNow]; },
   set(k, v) { const s = this.s; if (k === 'preset') { s.preset = v; if (GFX_PRESET[v]) Object.assign(s, GFX_PRESET[v]); } else { s[k] = v; if (k in GFX_PRESET.high) s.preset = Object.keys(GFX_PRESET).find(p => Object.keys(GFX_PRESET[p]).every(x => GFX_PRESET[p][x] === s[x])) || 'custom'; } this.fill(); if (k === 'showFps' || k === 'showPerf') { this.save(); Perf.show(); return; } this.apply(k); },
 
   /* ---- menu ---- */
   menu() {
     const sel = k => `<label>${GFX_OPT[k][0]} <select data-g="${k}">${(k === 'fps' || k === 'res' ? (k === 'fps' ? ['30', '60', '120', '144', '240', '0'] : ['auto', '720', '900', '1080', '1440', '2160']) : Object.keys(GFX_OPT[k][1])).map(v => `<option value="${v}">${GFX_OPT[k][1][v]}</option>`).join('')}</select></label>`, chk = (k, t) => `<label>${t} <input type="checkbox" data-g="${k}"></label>`, rng = (k, t, a, b, s) => `<label>${t} <span><input type="range" data-g="${k}" min="${a}" max="${b}" step="${s}"><output></output></span></label>`;
-    $('g-body').innerHTML = `<div class="form"><h3>Performance</h3><label><b>Graphics quality</b> <select data-g="preset"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option><option value="custom" disabled>Custom</option></select></label>${chk('boost', '<b>FPS Boost</b>')}<p class="hint">FPS Boost holds the most expensive effects down without changing your choices. Turn it off to get them back.</p>${sel('res')}${rng('scale', 'Render scale', 0.5, 2, 0.05)}${chk('dyn', 'Lower the scale when the game slows')}${sel('fps')}${chk('vsync', 'V-Sync')}<p class="hint">With V-Sync on, the frame rate cannot pass your screen’s refresh rate. Turn it off to go higher.</p>${chk('showFps', 'Show FPS')}${chk('showPerf', 'Show CPU, GPU, RAM and frame time')}</div>
+    $('g-body').innerHTML = `<div class="form"><h3>Performance</h3><label><b>Graphics quality</b> <select data-g="preset"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option><option value="max">Maximum</option><option value="custom" disabled>Custom</option></select></label>${chk('boost', '<b>FPS Boost</b>')}<p class="hint">FPS Boost holds the most expensive effects down without changing your choices. Turn it off to get them back.</p>${sel('res')}${rng('scale', 'Render scale', 0.5, 2, 0.05)}${chk('dyn', 'Lower the scale when the game slows')}${sel('fps')}${chk('vsync', 'V-Sync')}<p class="hint">With V-Sync on, the frame rate cannot pass your screen’s refresh rate. Turn it off to go higher.</p>${chk('showFps', 'Show FPS')}${chk('showPerf', 'Show CPU, GPU, RAM and frame time')}</div>
       <div class="form"><h3>Picture</h3>${sel('texture')}${sel('model')}${sel('shadow')}${sel('light')}${sel('aa')}${sel('ao')}${sel('refl')}${rng('view', 'View distance', 15, 90, 1)}${sel('blur')}${sel('post')}</div>`;
     $('graphics').addEventListener('input', e => { const t = e.target, k = t.dataset.g; if (!k) return; const v = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : k === 'fps' ? +t.value : t.value; if (t.type === 'range') { this.s[k] = v; this.fill(); clearTimeout(this.rt); this.rt = setTimeout(() => this.set(k, v), 120); } else this.set(k, v); });
   },

@@ -1,0 +1,23 @@
+PANIC PARTY: credits for recordings, music and scanned surfaces
+
+Everything here is offered by its authors under CC0 (public domain dedication). Sounds were cut, layered, filtered and pitched for the game.
+
+Sound recordings
+  Additional sounds: Joseph SARDIN - BigSoundBank.com
+
+Music (OpenGameArt.org)
+  Marionettes: Bobjt
+  Ring master: posted on OpenGameArt.org
+  Post Apocalyptic Wastelands: Juhani Junkala
+  Unsolved Investigation: isaiah658
+  Funky disco beats: Fupi
+  Vampire's piano: TAD
+  Haunting piano: Emma_MA
+  The Hunt: Sudocolon
+  Horror Cliche: Indieteur
+
+Scanned surfaces
+  Poly Haven (polyhaven.com)
+
+Libraries
+  three.js (MIT), PeerJS (MIT)

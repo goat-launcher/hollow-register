@@ -38,7 +38,7 @@ function bodyMats() {
   for (const n of ['tallow', 'tallowHem']) { const m = Mats[n], was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.uE = Alive.ember; s.uniforms.uH = Alive.heat; s.fragmentShader = 'uniform vec3 uE[3];uniform float uH;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfor(int i=0;i<3;i++){float ed=distance(-vViewPosition,(viewMatrix*vec4(uE[i],1.)).xyz);totalEmissiveRadiance+=vec3(1.,.3,.07)*diffuseColor.rgb*uH*(i==0?1.5:.9)*exp(-ed*(i==0?11.:9.));}'); }; m.customProgramCacheKey = () => n + 'glow'; }
 }
 /* textures are swapped in place when quality changes; copies of a material follow their original */
-const syncCloth = () => { for (const [a, b] of [['habit', 'habitHem'], ['tallow', 'tallowHem'], ['oilskin', 'coatHem']]) if (Mats[b]) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) Mats[b][k] = Mats[a][k]; };
+const syncCloth = () => { for (const [a, b] of [['habit', 'habitHem'], ['tallow', 'tallowHem'], ['oilskin', 'coatHem']]) if (Mats[b]) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) Mats[b][k] = Mats[a][k]; if (typeof CLONES !== 'undefined') for (const [a, b] of CLONES) if (Mats[b]) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) Mats[b][k] = Mats[a][k]; };
 
 /* ---- modelling ---- */
 function mesh(g, m) { if (!g.attributes.color) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); const o = new THREE.Mesh(g, Mats[m]); o.castShadow = o.receiveShadow = true; return o; }
