@@ -1,7 +1,7 @@
 'use strict';
 /* ================= PANIC PARTY: the main game. A dead party factory, a cake that wants its candles, and guests who never went home. ================= */
 const PARTY = 5, PRANKS = { banana: ['Banana peel', 'Digit1'], cushion: ['Whoopee cushion', 'Digit2'], jackbox: ['Trick box', 'Digit3'] };
-const isParty = () => G.lv === PARTY;
+const isParty = () => G.lv >= PARTY;
 const CAKE = { x: 38, z: 31 };
 
 /* ---------- the factory ---------- */

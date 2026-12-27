@@ -91,7 +91,7 @@ class Track {
 
 const Net = {
   on: false, host: false, me: 1, code: '', pw: '', link: null, players: new Map(), epoch: 0, playing: false, state: 'off', banned: new Set(), queue: [], parts: new Map(), sendT: 0, seq: 0, chat: [], opts: null, slots: {},
-  freshOpts: () => ({ locked: false, max: 6, radio: true, ears: true, mimic: true, story: false }),
+  freshOpts: () => ({ locked: false, max: 6, radio: true, ears: true, mimic: true, bday: false, story: false }),
   get inClaude() { return typeof window.claude?.use === 'function'; },
   cb() { const L = {}; return Object.assign(L, { msg: (p, s, f) => L.link === this.link && this.raw(p, s, f), gone: p => L.link === this.link && this.gone(p), fail: () => L.link === this.link && this.lostLink(), call: c => Vox.incoming(c), voice: (p, d) => Vox.packet(this.byPeer(p), d) }); },
   /* a random mark for this browser, so a removed guest cannot simply walk back in */
@@ -163,7 +163,7 @@ const Net = {
       case 'toast': G.toast(String(m.x)); break;
       case 'cd': UI.countdown(m); break;
       case 'chk': { const f = Object.keys(G.flags).length !== m.f || this.doors() !== m.d; this.bad = f ? (this.bad || 0) + 1 : 0; if (this.bad > 1) { this.bad = 0; this.tell('*', { t: 'resync' }); } break; }
-      case 'fix': G.flags = G.world.flags = m.f; G.inv = m.i; if (m.st) G.stats = Object.assign(m.st, { time: G.stats.time }); if (G.lv === 5 && m.tr) { for (const t of [...G.traps]) G.dropTrap(t); for (const [id, k, x, z, by] of m.tr) if (Object.hasOwn(PRANKS, k)) G.layTrap({ id, k, x, z, by, at: 0 }); G.trapN = m.tn; } if (m.o) G.objective(m.o); for (const i of G.world.items) if (i.take && G.has(i.id)) { i.on = false; i.m.visible = false; } G.world.doors.forEach((d, i) => { const v = +m.d[i]; if (d.open !== !!(v & 1)) G.world.setDoor(d, !!(v & 1)); d.locked = !!(v & 2); }); break;
+      case 'fix': G.flags = G.world.flags = m.f; G.inv = m.i; if (m.st) G.stats = Object.assign(m.st, { time: G.stats.time }); if (G.lv >= 5 && m.tr) { for (const t of [...G.traps]) G.dropTrap(t); for (const [id, k, x, z, by] of m.tr) if (Object.hasOwn(PRANKS, k)) G.layTrap({ id, k, x, z, by, at: 0 }); G.trapN = m.tn; } if (m.o) G.objective(m.o); for (const i of G.world.items) if (i.take && G.has(i.id)) { i.on = false; i.m.visible = false; } G.world.doors.forEach((d, i) => { const v = +m.d[i]; if (d.open !== !!(v & 1)) G.world.setDoor(d, !!(v & 1)); d.locked = !!(v & 2); }); break;
     }
   },
   /* ordered messages wait while an area is loading */
@@ -211,7 +211,7 @@ const Net = {
     const w = m.w, p = G.p, y = m.you; if (!LEVELS[w.lv] || !DIFF[w.diff]) return; Object.assign(G, { seed: w.seed, diffId: w.diff, diff: DIFF[w.diff], party: w.party, flags: w.flags, inv: w.inv, notes: w.notes, stats: w.stats, learn: w.learn }); p.life = 0; if (y) { p.hp = y.hp; p.bat = y.bat; G.supply = y.supply; } if (m.intro) return G.coopIntro(w.lv); G.load(w.lv, y && y.x !== undefined && !m.fresh ? { x: y.x, z: y.z, yaw: y.yaw, obj: w.obj } : undefined);
   },
   startNight(diff) {
-    G.diffId = diff; G.diff = DIFF[diff]; G.seed = (Math.random() * 1e9) | 0; G.flags = {}; G.inv = {}; G.notes = []; G.stats = { time: 0, deaths: 0, hides: 0, notes: 0 }; G.learn = { hides: {}, rooms: {} }; G.obj = ''; for (const P of this.players.values()) Object.assign(P, { hp: G.diff.hp, bat: 1, life: 0, supply: { battery: 1, bottle: 1, sedative: 1 } }); G.supply = G.p.supply; this.level(this.opts.story ? 0 : 5, true);
+    G.diffId = diff; G.diff = DIFF[diff]; G.seed = (Math.random() * 1e9) | 0; G.flags = {}; G.inv = {}; G.notes = []; G.stats = { time: 0, deaths: 0, hides: 0, notes: 0 }; G.learn = { hides: {}, rooms: {} }; G.obj = ''; for (const P of this.players.values()) Object.assign(P, { hp: G.diff.hp, bat: 1, life: 0, supply: { battery: 1, bottle: 1, sedative: 1 } }); G.supply = G.p.supply; this.level(this.opts.story ? 0 : this.opts.bday ? 5 : 6, true);
   },
   /* move everyone to an area */
   level(n, intro) { this.playing = true; this.epoch++; this.cd = null; G.lv = n; G.party = [...this.players.values()].filter(P => P.on).length; for (const P of this.players.values()) { if (P.life) P.hp = 1; P.life = 0; P.hp = Math.max(1, P.hp || 1); if (!P.isMe && P.on) this.sendLoad(P, P, { fresh: true, intro: !!intro }); } if (intro) G.coopIntro(n); else G.load(n); this.keepHost(); },

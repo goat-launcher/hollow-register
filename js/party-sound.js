@@ -86,5 +86,32 @@
   add('music_partychase', 'Party: chase', S, 'While a party guest hunts you', 1, 'music_chase', 0.7);
   add('music_dance', 'Party: dance break', S, 'Everybody dance. Everybody', 1, 'music_chase', 0.8);
   Object.assign(Score.want, { party: 0, partychase: 0, dance: 0 });
+  /* the night shift: the same recordings, given to other mouths */
+  const also = (id, from, ...a) => { add(id, ...a.slice(0, 4), from, ...a.slice(4)); if (typeof SOUND_PACK !== 'undefined' && SOUND_PACK[from]) SOUND_PACK[id] = SOUND_PACK[from]; }, J = 'jumpscares';
+  add('six', 'Six', M, 'The first half of the 67 hand dance. Your own clip fits here', 0, 'metoo_babble', 0.9, 'SIX...');
+  add('seven', 'Seven', M, 'The second half, on the other hand', 0, 'crumb_giggle', 0.9, '...SEVEN!');
+  also('hush_idle', 'waiter_idle', 'Mister Hush: near', M, 'Breathing, from a dummy', 1, 0.35);
+  also('hush_step', 'waiter_step', 'Mister Hush: footstep', M, 'One step, behind you', 0, 0.6, 'a step, behind you');
+  also('hush_alert', 'wick_alert', 'Mister Hush: moves', M, 'The dummy was not a dummy', 0, 1, 'the dummy MOVES');
+  also('hush_chase', 'metoo_chase', 'Mister Hush: hunting', M, 'Loops while he hunts', 1, 0.9);
+  also('hush_attack', 'waiter_attack', 'Mister Hush: attack', M, 'When he reaches you', 0, 1);
+  also('nan_idle', 'luthier_idle', 'Needle Nan: near', M, 'Thread pulled through cloth, overhead', 1, 0.6, 'something is sewing, above you');
+  also('nan_step', 'luthier_step', 'Needle Nan: fingers', M, 'Six hands on the ceiling', 0, 0.45);
+  also('nan_drop', 'scare_scream', 'Needle Nan: drops', J, 'She lets go of the ceiling', 0, 0.8, 'she lets go');
+  also('nan_alert', 'auntie_alert', 'Needle Nan: sees you', M, 'The start of the chase', 0, 0.9);
+  also('nan_chase', 'wick_chase', 'Needle Nan: hunting', M, 'Loops while she hunts', 1, 0.9);
+  also('nan_attack', 'echo_attack', 'Needle Nan: attack', M, 'When she reaches you', 0, 1, 'HOLD STILL, DEAR');
+  also('vent_bang', 'scare_bang', 'A vent bangs', W, 'She has moved through the ducts', 0, 0.6, 'a vent bangs');
+  also('pip_idle', 'crumb_idle', 'Little Pip: near', M, 'Small teeth', 1, 0.35);
+  also('pip_giggle', 'crumb_giggle', 'Little Pip: seen', M, 'You saw him. He runs', 0, 0.8, 'small feet run away');
+  also('pip_scream', 'crumb_boo', 'Little Pip: tells', J, 'He tells everybody where you are', 0, 1, 'HERE! THEY ARE HERE!');
+  also('pip_alert', 'crumb_alert', 'Little Pip: alert', M, 'He notices someone', 0, 0.7);
+  also('pip_chase', 'crumb_chase', 'Little Pip: following', M, 'Loops while he follows', 1, 0.5);
+  also('pip_attack', 'crumb_attack', 'Little Pip: grabs', M, 'He does not really attack', 0, 0.8);
+  also('bellows_idle', 'birthday_idle', 'Old Bellows: near', M, 'An accordion, breathing', 1, 0.7, 'an accordion breathes');
+  also('bellows_listen', 'breath_gasp', 'Old Bellows: listens', M, 'He breathes in and holds it', 0, 1, 'it stops to LISTEN');
+  also('bellows_alert', 'birthday_charge', 'Old Bellows: heard you', M, 'The start of the chase', 0, 1, 'every pipe screams at once');
+  also('bellows_chase', 'birthday_chase', 'Old Bellows: hunting', M, 'Loops while he hunts', 1, 1);
+  also('bellows_attack', 'birthday_attack', 'Old Bellows: attack', M, 'When he reaches you', 0, 1);
   CATS.monsters[1] = 'Everything the monsters say and do'; Snd.cfg = freshConfig();
 }
